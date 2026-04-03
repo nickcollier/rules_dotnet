@@ -24,6 +24,25 @@ type NugetRepoPackage =
       framework_list: string seq
       tools: Dictionary<string, NugetRepoTool seq> }
 
+let generatePackagesJson (packages: NugetRepoPackage seq) =
+    let jsonOptions = JsonSerializerOptions()
+    jsonOptions.DefaultIgnoreCondition <- JsonIgnoreCondition.WhenWritingNull
+    jsonOptions.Encoder <- JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+
+    let sb = new StringBuilder()
+    sb.Append("[\n") |> ignore
+
+    let mutable first = true
+    for package in packages do
+        if not first then
+            sb.Append(",\n") |> ignore
+        first <- false
+        sb.Append("   " + JsonSerializer.Serialize(package, jsonOptions)) |> ignore
+
+    sb.Append("\n]\n") |> ignore
+
+    sb.ToString()
+
 let generateTarget (packages: NugetRepoPackage seq) (repoName: string) (repoPrefix: string) =
     let jsonOptions = JsonSerializerOptions()
     jsonOptions.DefaultIgnoreCondition <- JsonIgnoreCondition.WhenWritingNull
@@ -119,3 +138,6 @@ let generateBazelFiles (repoName: string) (packages: NugetRepoPackage seq) (outp
     let extensionSb = new StringBuilder()
     addExtensionFileContent extensionSb (repoName) repoPrefix
     File.WriteAllText($"{outputFolder}/{repoPrefix}{repoName}_extension.bzl", extensionSb.ToString())
+
+    let packagesJson = generatePackagesJson packages
+    File.WriteAllText($"{outputFolder}/{repoPrefix}{repoName}.json", packagesJson)

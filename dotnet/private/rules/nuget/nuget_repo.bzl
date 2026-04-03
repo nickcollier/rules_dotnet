@@ -118,8 +118,9 @@ _nuget_repo = repository_rule(
     },
 )
 
+
 # buildifier: disable=function-docstring
-def nuget_repo(name, packages):
+def create_nuget_archives(packages, add_license_metadata):
     # TODO: Add docs
     # scaffold individual nuget archives
     for package in packages:
@@ -135,8 +136,13 @@ def nuget_repo(name, packages):
             id = id,
             version = version,
             sha512 = package["sha512"],
+            add_license_metadata = add_license_metadata,
         )
 
+
+# buildifier: disable=function-docstring
+def create_nuget_repo(name, packages):
+    # TODO: Add docs
     # scaffold transitive @name// dependency tree
     _nuget_repo(
         name = name,
@@ -145,3 +151,10 @@ def nuget_repo(name, packages):
         targeting_pack_overrides = {"{}|{}".format(package["id"].lower(), package["version"]): package["targeting_pack_overrides"] for package in packages},
         framework_list = {"{}|{}".format(package["id"].lower(), package["version"]): package["framework_list"] for package in packages},
     )
+
+
+# buildifier: disable=function-docstring
+def nuget_repo(name, packages):
+    # TODO: Add docs
+    create_nuget_archives(packages, False)
+    create_nuget_repo(name, packages)
