@@ -492,7 +492,7 @@ def _nuget_archive_impl(ctx):
 
     build_file_package_info = 'package_info(name = "package_info", package_name = "%s", package_url = "%s", package_version = "%s")' % (nuspec_id, nuspec_project_url, nuspec_version)
     if nuspec_license and license_file:
-        build_file_license = 'license(name = "license", license_kinds = ["@rules_license//licenses/spdx:%s"], license_text = "%s")' % (nuspec_license, license_file)
+        build_file_license = 'license(name = "license", license_kinds = ["@rules_dotnet//dotnet/licenses:%s"], license_text = "%s")' % (nuspec_license, license_file)
         build_file_default_package_metadata = '[":package_info", ":license"]'
     else:
         build_file_license = "# Could not find license info"
@@ -578,8 +578,8 @@ def _nuget_archive_impl(ctx):
             combined_tfm_and_rid = "{}_{}".format(tfm, rid)
             libs[combined_tfm_and_rid] = tfm_files
 
-    ctx.file("BUILD.bazel", r"""load("@rules_license//rules:license.bzl", "license")
-load("@rules_license//rules:package_info.bzl", "package_info")
+    ctx.file("BUILD.bazel", r"""load("@rules_dotnet//dotnet/licenses:defs.bzl", "license")
+load("@rules_dotnet//dotnet/licenses:defs.bzl", "package_info")
 package(
     default_visibility = ["//visibility:public"],
     default_package_metadata = %s,
