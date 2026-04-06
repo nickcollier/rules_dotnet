@@ -1,5 +1,6 @@
 "NuGet Archive"
 
+load("@rules_dotnet_internal//:config.bzl", rules_dotnet_config = "config")
 load(
     "@bazel_tools//tools/build_defs/repo:utils.bzl",
     "read_netrc",
@@ -482,21 +483,32 @@ def _nuget_archive_impl(ctx):
         },
     }
 
-    nuspec_file = [f for f in all_files if f.lower().lstrip("./") == ctx.attr.id + ".nuspec"][0]
-    nuspec_data = ctx.read(nuspec_file)
-    nuspec_id = _xml_extract(nuspec_data, "<id>", "</id>")
-    nuspec_version = _xml_extract(nuspec_data, "<version>", "</version>")
-    nuspec_project_url = _xml_extract(nuspec_data, "<projectUrl>", "</projectUrl>")
-    nuspec_license = _xml_extract(nuspec_data, "<license type=\"expression\">", "</license>")
-    license_file = _find_license_file(all_files)
+    if rules_dotnet_config["add_license_metadata"]:
+        nuspec_file = [f for f in all_files if f.lower().lstrip("./") == ctx.attr.id + ".nuspec"][0]
+        nuspec_data = ctx.read(nuspec_file)
+        nuspec_id = _xml_extract(nuspec_data, "<id>", "</id>")
+        nuspec_version = _xml_extract(nuspec_data, "<version>", "</version>")
+        nuspec_project_url = _xml_extract(nuspec_data, "<projectUrl>", "</projectUrl>")
+        nuspec_license = _xml_extract(nuspec_data, "<license type=\"expression\">", "</license>")
+        license_file = _find_license_file(all_files)
 
-    build_file_package_info = 'package_info(name = "package_info", package_name = "%s", package_url = "%s", package_version = "%s")' % (nuspec_id, nuspec_project_url, nuspec_version)
-    if nuspec_license and license_file:
-        build_file_license = 'license(name = "license", license_kinds = ["@rules_license//licenses/spdx:%s"], license_text = "%s")' % (nuspec_license, license_file)
-        build_file_default_package_metadata = '[":package_info", ":license"]'
+        build_file_package_info = 'package_info(name = "package_info", package_name = "%s", package_url = "%s", package_version = "%s")' % (nuspec_id, nuspec_project_url, nuspec_version)
+        if nuspec_license and license_file:
+            build_file_license = 'license(name = "license", license_kinds = ["@rules_license//licenses/spdx:%s"], license_text = "%s")' % (nuspec_license, license_file)
+            build_file_default_package_metadata = '[":package_info", ":license"]'
+        else:
+            build_file_license = "# Could not find license info"
+            build_file_default_package_metadata = '[":package_info"]'
+        build_file_header = """load("@rules_license//rules:license.bzl", "license")
+load("@rules_license//rules:package_info.bzl", "package_info")
+package(
+    default_visibility = ["//visibility:public"],
+    default_package_metadata = %s,
+)
+%s
+%s""" % (build_file_default_package_metadata, build_file_package_info, build_file_license)
     else:
-        build_file_license = "# Could not find license info"
-        build_file_default_package_metadata = '[":package_info"]'
+        build_file_header = "package(default_visibility = [\"//visibility:public\"])"
 
     for file in all_files:
         file = _sanitize_path(file)
@@ -578,17 +590,10 @@ def _nuget_archive_impl(ctx):
             combined_tfm_and_rid = "{}_{}".format(tfm, rid)
             libs[combined_tfm_and_rid] = tfm_files
 
-    ctx.file("BUILD.bazel", r"""load("@rules_license//rules:license.bzl", "license")
-load("@rules_license//rules:package_info.bzl", "package_info")
-package(
-    default_visibility = ["//visibility:public"],
-    default_package_metadata = %s,
-)
-%s
-%s
+    ctx.file("BUILD.bazel", build_file_header + r"""
 exports_files(glob(["**"]))
 load("@rules_dotnet//dotnet/private/rules/nuget:nuget_archive.bzl", "tfm_filegroup", "rid_filegroup", "tool_filegroup")
-""" % (build_file_default_package_metadata, build_file_package_info, build_file_license) + "\n".join([
+""" + "\n".join([
         _create_framework_select("libs", libs, False) or "filegroup(name = \"libs\", srcs = [])",
         _create_framework_select("refs", refs, False) or "filegroup(name = \"refs\", srcs = [])",
         # Packages can have runtime DLLs foa a TFM and resource assemblies

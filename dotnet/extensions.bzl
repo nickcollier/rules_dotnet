@@ -46,3 +46,58 @@ dotnet = module_extension(
         "toolchain": tag_class(attrs = _ATTRS),
     },
 )
+
+def _internal_config_repo_impl(rctx):
+    rctx.file("BUILD", """
+package(
+    default_visibility = [
+        "@rules_dotnet//:__subpackages__",
+    ]
+)
+""")
+
+    config_template = """
+config = {
+    "add_license_metadata": %s,
+}
+"""
+    rctx.file("config.bzl", config_template % (rctx.attr.add_license_metadata))
+
+    return None
+
+_internal_config_repo = repository_rule(
+    implementation = _internal_config_repo_impl,
+    attrs = {
+        "add_license_metadata": attr.bool(),
+    },
+)
+
+
+def _config_extension(module_ctx):
+    settings = {}
+    for mod in module_ctx.modules:
+        for tag in mod.tags.setting:
+            name = str(tag.name)
+            value = str(tag.value)
+            if name in settings and value != settings[name]:
+                fail("Multiple conflicting settings declared for name {} ({} and {})".format(
+                    name,
+                    value,
+                    settings[name],
+                ))
+            settings[name] = value
+
+    _internal_config_repo(
+        name = "rules_dotnet_internal",
+        add_license_metadata = settings.get("add_license_metadata", "false").lower() == "true",
+    )
+
+config = module_extension(
+    implementation = _config_extension,
+    tag_classes = {
+        "setting": tag_class(attrs = {
+            "name": attr.string(mandatory = True),
+            "value": attr.string(mandatory = True),
+        }),
+    },
+)

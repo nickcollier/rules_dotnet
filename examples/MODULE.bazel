@@ -21,6 +21,9 @@ local_path_override(
 
 bazel_dep(name = "rules_license", version = "1.0.0")
 
+config = use_extension("@rules_dotnet//dotnet:extensions.bzl", "config")
+config.setting(name = "add_license_metadata", value = "true")
+
 dotnet = use_extension("@rules_dotnet//dotnet:extensions.bzl", "dotnet")
 dotnet.toolchain(dotnet_version = "10.0.201")
 use_repo(dotnet, "dotnet_toolchains")
