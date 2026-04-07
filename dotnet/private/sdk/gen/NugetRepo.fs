@@ -24,7 +24,7 @@ type NugetRepoPackage =
       framework_list: string seq
       tools: Dictionary<string, NugetRepoTool seq> }
 
-let generateTarget (packages: NugetRepoPackage seq) (repoName: string) (repoPrefix: string) =
+let generateTarget (packages: NugetRepoPackage seq) (repoName: string) (repoPrefix: string) (addLicenseMetadata: bool) =
     let jsonOptions = JsonSerializerOptions()
     jsonOptions.DefaultIgnoreCondition <- JsonIgnoreCondition.WhenWritingNull
     jsonOptions.Encoder <- JavaScriptEncoder.UnsafeRelaxedJsonEscaping
@@ -55,8 +55,11 @@ let generateTarget (packages: NugetRepoPackage seq) (repoName: string) (repoPref
 
         sb.Append(",\n") |> ignore
 
-
     sb.Append($"{i}    ],\n") |> ignore
+
+    if addLicenseMetadata then
+        sb.Append($"{i}    add_license_metadata = True,\n") |> ignore
+
     sb.Append($"{i})\n") |> ignore
 
     sb.ToString()
@@ -103,17 +106,17 @@ let addExtensionFileContent (sb: StringBuilder) (repoName: string) (repoPrefix: 
     sb.Append("\n") |> ignore
 
 
-let addGroupToFileContent (sb: StringBuilder) (repoName: string) (repoPrefix: string) (packages: NugetRepoPackage seq) =
+let addGroupToFileContent (sb: StringBuilder) (repoName: string) (repoPrefix: string) (packages: NugetRepoPackage seq) (addLicenseMetadata: bool) =
 
-    sb.Append(generateTarget packages repoName repoPrefix) |> ignore
+    sb.Append(generateTarget packages repoName repoPrefix addLicenseMetadata) |> ignore
 
-let generateBazelFiles (repoName: string) (packages: NugetRepoPackage seq) (outputFolder: string) (repoPrefix: string) =
+let generateBazelFiles (repoName: string) (packages: NugetRepoPackage seq) (outputFolder: string) (repoPrefix: string) (addLicenseMetadata: bool) =
     // Create the output directory if it does not exist
     Directory.CreateDirectory(outputFolder) |> ignore
 
     let sb = new StringBuilder()
     addFileHeaderContent sb (repoName)
-    addGroupToFileContent sb repoName repoPrefix packages
+    addGroupToFileContent sb repoName repoPrefix packages addLicenseMetadata
     File.WriteAllText($"{outputFolder}/{repoPrefix}{repoName}.bzl", sb.ToString())
 
     let extensionSb = new StringBuilder()

@@ -164,5 +164,5 @@ let generateRuntimePacksNugetRepo runtimePacksFile outputFolder =
               framework_list = packageInfo.frameworkList
               tools = Dictionary() })
 
-    NugetRepo.generateBazelFiles "runtime_packs" repoPackages outputFolder "dotnet."
+    NugetRepo.generateBazelFiles "runtime_packs" repoPackages outputFolder "dotnet." false
     ()

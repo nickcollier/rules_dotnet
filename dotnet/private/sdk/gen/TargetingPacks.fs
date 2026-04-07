@@ -143,5 +143,5 @@ let generateTargetingPacksNugetRepo (targetingPacksFile: string) (outputFolder: 
               framework_list = packageInfo.frameworkList
               tools = Dictionary() })
 
-    NugetRepo.generateBazelFiles "targeting_packs" repoPackages outputFolder "dotnet."
+    NugetRepo.generateBazelFiles "targeting_packs" repoPackages outputFolder "dotnet." false
     ()

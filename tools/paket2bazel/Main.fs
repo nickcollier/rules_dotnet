@@ -12,6 +12,7 @@ type CliArguments =
     | [<Mandatory>] Dependencies_File of path: string
     | [<Mandatory>] Output_Folder of path: string
     | Netrc_File_Label of path: string option
+    | Add_License_Metadata
 
     interface IArgParserTemplate with
         member s.Usage =
@@ -19,6 +20,7 @@ type CliArguments =
             | Dependencies_File _ -> "Path to paket.dependencies file"
             | Output_Folder _ -> "Folder where the output will be generated in"
             | Netrc_File_Label _ -> "A Bazel label pointing to a netrc file"
+            | Add_License_Metadata -> "Whether to add license metadata"
 
 [<EntryPoint>]
 let main argv =
@@ -35,6 +37,8 @@ let main argv =
 
     let results = parser.ParseCommandLine argv
 
+    let addLicenseMetadata = results.Contains Add_License_Metadata
+
     let dependenciesFile = Path.GetFullPath(results.GetResult Dependencies_File)
 
     let outputFolder = results.GetResult Output_Folder
@@ -47,6 +51,6 @@ let main argv =
         results.TryGetResult Netrc_File_Label
         |> Option.bind (fun x -> x)
 
-    generateBazelFiles groups outputFolder netrcLabel
+    generateBazelFiles groups outputFolder netrcLabel addLicenseMetadata
 
     0 // return an integer exit

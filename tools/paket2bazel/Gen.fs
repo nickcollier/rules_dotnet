@@ -5,7 +5,7 @@ open Paket2Bazel.Models
 open System.IO
 open System.Collections.Generic
 
-let generateBazelFiles (groups: Group seq) (outputFolder: string) (netrcLabel: string option) =
+let generateBazelFiles (groups: Group seq) (outputFolder: string) (netrcLabel: string option) (addLicenseMetadata: bool) =
     groups
     |> Seq.iter (fun group ->
 
@@ -31,4 +31,4 @@ let generateBazelFiles (groups: Group seq) (outputFolder: string) (netrcLabel: s
                                 NugetRepo.NugetRepoTool.runner = t.runner }))
                       |> Dictionary })
 
-        NugetRepo.generateBazelFiles $"{group.name.ToLower()}" packages outputFolder "paket.")
+        NugetRepo.generateBazelFiles $"{group.name.ToLower()}" packages outputFolder "paket." addLicenseMetadata)

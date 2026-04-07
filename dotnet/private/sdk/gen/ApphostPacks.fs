@@ -137,5 +137,5 @@ let generateApphostPacksNugetRepo apphostPacksFile outputFolder =
               framework_list = packageInfo.frameworkList
               tools = Dictionary() })
 
-    NugetRepo.generateBazelFiles "apphost_packs" repoPackages outputFolder "dotnet."
+    NugetRepo.generateBazelFiles "apphost_packs" repoPackages outputFolder "dotnet." false
     ()

@@ -119,7 +119,7 @@ _nuget_repo = repository_rule(
 )
 
 # buildifier: disable=function-docstring
-def nuget_repo(name, packages):
+def nuget_repo(name, packages, add_license_metadata=False):
     # TODO: Add docs
     # scaffold individual nuget archives
     for package in packages:
@@ -135,6 +135,7 @@ def nuget_repo(name, packages):
             id = id,
             version = version,
             sha512 = package["sha512"],
+            add_license_metadata = add_license_metadata,
         )
 
     # scaffold transitive @name// dependency tree
